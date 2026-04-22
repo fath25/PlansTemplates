@@ -1,0 +1,842 @@
+\documentclass[11pt, a4paper]{article}
+
+% ============================================================
+%  PACKAGES
+% ============================================================
+\usepackage[top=2.5cm, bottom=2.5cm, left=2.5cm, right=2.5cm]{geometry}
+\usepackage{booktabs}       % \toprule, \midrule, \bottomrule
+\usepackage{array}          % extended column specifiers
+\usepackage{tabularx}       % auto-width X columns
+\usepackage{xcolor}         % colour definitions
+\usepackage{graphicx}       % \includegraphics
+\usepackage{hyperref}       % clickable cross-references
+\usepackage{fancyhdr}       % header / footer
+\usepackage{titlesec}       % section title formatting
+\usepackage{enumitem}       % list customisation
+\usepackage{mdframed}       % framed / shaded boxes
+\usepackage{amssymb}        % \square, \boxtimes for checklists
+\usepackage{microtype}      % typography optimisation
+\usepackage{parskip}        % paragraph spacing, no indent
+\usepackage{lastpage}       % \pageref{LastPage}
+\usepackage{verbatim}       % verbatim code blocks
+
+% ============================================================
+%  DOCUMENT METADATA
+%  Edit these seven commands to configure the entire document.
+% ============================================================
+\newcommand{\DocTitle}{Engineering Experiment \& Debug Log}
+\newcommand{\DocProject}{[Project Name]}
+\newcommand{\DocSystem}{[System / Component Under Test]}
+\newcommand{\DocAuthor}{[Author Name]}
+\newcommand{\DocDate}{\today}
+\newcommand{\DocVersion}{1.0}
+\newcommand{\DocID}{[DOC-YYYY-NNN]}
+
+% ============================================================
+%  COLOUR PALETTE
+% ============================================================
+\definecolor{factblue}{RGB}{0,   60, 120}   % objective facts
+\definecolor{interpred}{RGB}{140,  0,   0}  % interpretations
+\definecolor{headerblue}{RGB}{220, 232, 245}
+\definecolor{metabg}{RGB}{248, 248, 248}
+\definecolor{noteamber}{RGB}{255, 248, 220}
+\definecolor{borderblue}{RGB}{70, 130, 180}
+\definecolor{bordergray}{RGB}{160, 160, 160}
+
+% ============================================================
+%  HYPERREF
+% ============================================================
+\hypersetup{
+    colorlinks = true,
+    linkcolor  = factblue,
+    urlcolor   = factblue,
+    citecolor  = factblue,
+    pdftitle   = {\DocTitle},
+    pdfauthor  = {\DocAuthor},
+    pdfsubject = {\DocProject},
+}
+
+% ============================================================
+%  PAGE STYLE
+% ============================================================
+\renewcommand{\arraystretch}{1.3}   % global table row height
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small\textbf{\DocProject}}
+\chead{\small\textit{\DocTitle}}
+\rhead{\small v\DocVersion}
+\lfoot{\small\DocAuthor}
+\cfoot{\small\thepage\ /\ \pageref{LastPage}}
+\rfoot{\small\DocDate}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+
+\fancypagestyle{plain}{%
+    \fancyhf{}
+    \cfoot{\small\thepage\ /\ \pageref{LastPage}}
+    \renewcommand{\headrulewidth}{0pt}
+    \renewcommand{\footrulewidth}{0.4pt}
+}
+
+% ============================================================
+%  SECTION FORMATTING
+% ============================================================
+\titleformat{\section}
+    {\large\bfseries\color{factblue}}{\thesection.}{0.5em}{}
+    [\color{borderblue}\titlerule]
+
+\titleformat{\subsection}
+    {\normalsize\bfseries}{}{0em}{}
+
+\titleformat{\subsubsection}
+    {\small\bfseries\itshape}{}{0em}{}
+
+% ============================================================
+%  SEMANTIC COMMANDS
+%  \fact{}  --- objective observation, measurement, or logged datum
+%  \interp{} --- subjective interpretation, theory, or inference
+%  Use these consistently to keep FACTS and INTERPRETATION distinct.
+% ============================================================
+\newcommand{\fact}[1]{%
+    \textcolor{factblue}{\textbf{[FACT]}}\enspace #1}
+\newcommand{\interp}[1]{%
+    \textcolor{interpred}{\textit{[INTERP]}}\enspace #1}
+
+% ============================================================
+%  CUSTOM ENVIRONMENTS
+% ============================================================
+
+% Metadata / information box
+\newmdenv[
+    backgroundcolor  = metabg,
+    linecolor        = bordergray,
+    linewidth        = 0.6pt,
+    roundcorner      = 3pt,
+    innertopmargin   = 8pt,
+    innerbottommargin= 8pt,
+    innerleftmargin  = 12pt,
+    innerrightmargin = 12pt,
+    skipabove        = 6pt,
+    skipbelow        = 6pt,
+]{metabox}
+
+% Note / warning box
+\newmdenv[
+    backgroundcolor  = noteamber,
+    linecolor        = orange,
+    linewidth        = 0.6pt,
+    roundcorner      = 3pt,
+    innertopmargin   = 8pt,
+    innerbottommargin= 8pt,
+    innerleftmargin  = 12pt,
+    innerrightmargin = 12pt,
+    skipabove        = 6pt,
+    skipbelow        = 6pt,
+]{notebox}
+
+% Inner frame used by testcase (options set on open, not at definition)
+\newmdenv[
+    backgroundcolor       = white,
+    linecolor             = borderblue,
+    linewidth             = 1.2pt,
+    roundcorner           = 4pt,
+    innertopmargin        = 12pt,
+    innerbottommargin     = 12pt,
+    innerleftmargin       = 14pt,
+    innerrightmargin      = 14pt,
+    skipabove             = 10pt,
+    skipbelow             = 10pt,
+    frametitlebackgroundcolor = headerblue,
+    frametitleaboveskip   = 5pt,
+    frametitlebelowskip   = 5pt,
+]{tcframe}
+
+% testcase environment --- auto-numbered, titled frame
+% Usage: \begin{testcase} ... \end{testcase}
+\newcounter{TCcounter}
+\newenvironment{testcase}{%
+    \stepcounter{TCcounter}%
+    \begin{tcframe}[frametitle={%
+        \large\bfseries Test Case \theTCcounter}]%
+}{%
+    \end{tcframe}%
+}
+
+% ============================================================
+%  CHECKLIST HELPERS
+%  \cbox     --- unchecked box (to do)
+%  \cboxdone --- checked box   (complete)
+% ============================================================
+\newcommand{\cbox}{\(\square\)\enspace}
+\newcommand{\cboxdone}{\(\boxtimes\)\enspace}
+
+% ============================================================
+%  FIXED-WIDTH COLUMN TYPES  (for use inside tabularx)
+% ============================================================
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\newcolumntype{R}[1]{>{\raggedleft\arraybackslash}p{#1}}
+
+% ============================================================
+\begin{document}
+% ============================================================
+
+% ============================================================
+%  TITLE BLOCK
+% ============================================================
+\thispagestyle{plain}
+\begin{center}
+    {\huge\bfseries\color{factblue}\DocTitle}\\[0.5em]
+    {\Large\DocProject}\\[0.3em]
+    {\large System: \DocSystem}\\[0.6em]
+    \textcolor{bordergray}{\rule{0.65\linewidth}{0.8pt}}
+\end{center}
+
+\vspace{0.4em}
+
+\begin{metabox}
+\begin{tabularx}{\linewidth}{@{} L{3cm} X L{3cm} X @{}}
+    \textbf{Author:}      & \DocAuthor    & \textbf{Date:}    & \DocDate    \\
+    \textbf{Project:}     & \DocProject   & \textbf{Version:} & \DocVersion \\
+    \textbf{Document ID:} & \DocID        & \textbf{Status:}  & Draft       \\
+\end{tabularx}
+\end{metabox}
+
+\vspace{0.8em}
+
+% ============================================================
+\section{Revision History}
+% ============================================================
+% Update this table for every revision to this document.
+% Minor version (x.1): additions or corrections.
+% Major version (2.0): structural changes or approval.
+\begin{tabularx}{\linewidth}{@{} C{1.5cm} C{2.8cm} L{3.5cm} C{2.2cm} X @{}}
+    \toprule
+    \textbf{Ver.} & \textbf{Date} & \textbf{Author} & \textbf{Status} & \textbf{Summary of Changes} \\
+    \midrule
+    1.0 & \today & \DocAuthor & Draft   & Initial document \\
+    % 1.1 & YYYY-MM-DD & [Name] & Draft   & Added TC-002 \\
+    % 2.0 & YYYY-MM-DD & [Name] & Release & Approved for release \\
+    \bottomrule
+\end{tabularx}
+
+\vspace{0.8em}
+
+% ============================================================
+\section{Project \& System Overview}
+% ============================================================
+% Write this section once. Update only when the system itself
+% changes significantly (new hardware rev, major SW refactor, etc.).
+
+\textbf{System under test:}\\
+% Identify the hardware, software module, or process being studied.
+[e.g., Motor controller firmware v2.3 running on STM32F4 development board]
+
+\medskip
+\textbf{Environment / configuration:}
+\begin{tabularx}{\linewidth}{@{} L{4.5cm} X @{}}
+    \toprule
+    \textbf{Item}         & \textbf{Details} \\
+    \midrule
+    OS / Platform         & [e.g., Ubuntu 22.04 LTS, kernel 6.1.0] \\
+    Hardware revision     & [e.g., PCB Rev C, serial \#0042] \\
+    Firmware / SW version & [e.g., v2.3.1-rc2, commit \texttt{a1b2c3d}] \\
+    Build flags           & [e.g., \texttt{-O2 -DNDEBUG}] \\
+    Test instruments      & [e.g., Rigol DS1054Z, Fluke 87V] \\
+    \bottomrule
+\end{tabularx}
+
+\medskip
+\textbf{Background:}\\
+% Relevant theory, prior work, or design intent.
+% What should the system do under normal conditions?
+[Describe the design intent and relevant domain context. Include references to
+specifications, standards, or prior investigations where applicable.]
+
+\vspace{0.8em}
+
+% ============================================================
+\section{Global Problem Statement}
+% ============================================================
+% One overarching problem that this document addresses.
+% Individual test cases investigate sub-problems that all
+% trace back to this section.
+
+\begin{metabox}
+\textbf{Observed symptom / failure mode:}\\
+% Describe WHAT is wrong, WHEN it occurs, and under WHAT conditions.
+% State expected behaviour vs.\ actual behaviour explicitly.
+[e.g., ``The closed-loop position controller overshoots by 15--20\% when commanded
+to travel more than 45\textdegree{} in less than 200\,ms. Overshoot does not occur for
+moves under 30\textdegree{}. Expected behaviour: settle within \(\pm0.5\)\textdegree{} with
+no overshoot.'']
+
+\medskip
+\begin{tabularx}{\linewidth}{@{} L{4cm} X @{}}
+    \textbf{First observed:}     & [Date / version / conditions] \\
+    \textbf{Reproducibility:}    & [Always / Intermittent / \(\approx\)X\% of cases] \\
+    \textbf{Severity / impact:}  & [e.g., position error exceeds safety threshold] \\
+\end{tabularx}
+
+\medskip
+\textbf{Scope of investigation:}\\
+In scope:\enspace [e.g., PID gains, velocity ramp profile, encoder resolution]\\
+Out of scope:\enspace [e.g., mechanical drivetrain, power electronics]
+
+\medskip
+\textbf{Success criterion:}\\
+% Define a concrete, measurable condition for ``problem solved''.
+[e.g., ``Overshoot \(<\)2\% for all moves up to 90\textdegree{} at maximum slew rate,
+verified over 50 consecutive runs without regression.'']
+\end{metabox}
+
+\vspace{0.8em}
+
+% ============================================================
+\section{Assumptions \& Constraints}
+% ============================================================
+
+\textbf{Assumptions} (things believed true but not verified by this investigation):
+\begin{itemize}[leftmargin=1.8em, itemsep=2pt]
+    \item [e.g., Input supply voltage is within the nominal 24\,V \(\pm\)5\% specification]
+    \item [e.g., Encoder calibration is correct and drift-free over the test duration]
+\end{itemize}
+
+\medskip
+\textbf{Constraints} (boundaries that must not be crossed):
+\begin{itemize}[leftmargin=1.8em, itemsep=2pt]
+    \item [e.g., Must not modify production hardware; test rig only]
+    \item [e.g., Firmware changes must not affect the independent safety monitor task]
+\end{itemize}
+
+\vspace{0.8em}
+
+% ============================================================
+\section{Test Cases}
+% ============================================================
+% Each testcase block is a self-contained experiment or debug action.
+% The TC counter increments automatically.
+%
+% HOW TO ADD A NEW TEST CASE:
+%   1. Copy the entire \begin{testcase}...\end{testcase} block below.
+%   2. Paste it after the last existing testcase block.
+%   3. Fill in every subsection; write ``N/A'' rather than leaving blank.
+%   4. Write the hypothesis BEFORE collecting results.
+
+% ============================================================
+\begin{testcase}
+% ============================================================
+
+% --- Identification ------------------------------------------
+\subsection*{Identification}
+\begin{tabularx}{\linewidth}{@{} L{3cm} X L{3cm} X @{}}
+    \textbf{Test ID:}  & \texttt{TC-001}    & \textbf{Date:}      & \today \\
+    \textbf{Author:}   & [Name]             & \textbf{Status:}    & Draft  \\
+    \textbf{Priority:} & \(\square\)\,High\enspace\(\square\)\,Med\enspace\(\square\)\,Low
+                       & \textbf{Linked to:} & [Issue / TC ref.]  \\
+\end{tabularx}
+
+\bigskip
+
+% --- 1. Problem ----------------------------------------------
+\subsection*{1.\enspace Problem / Issue Being Addressed}
+% State the specific sub-problem or question this test investigates.
+% Reference the global problem statement (Section 3).
+% Template: ``We do not know whether [X] causes / contributes to [Y].''
+[e.g., ``It is unknown whether the position overshoot originates from integral
+windup during the acceleration phase or from an excessive derivative gain.
+This test isolates the integral windup hypothesis by disabling \(K_i\).'']
+
+\bigskip
+
+% --- 2. Hypothesis -------------------------------------------
+\subsection*{2.\enspace Hypothesis}
+% Write this BEFORE collecting any data.
+% Format: ``If [action], then [measurable outcome], because [reasoning].''
+% A falsifiable hypothesis is mandatory. Do not skip this section.
+
+\begin{metabox}
+\textit{If} [describe the specific change or test action],\\[4pt]
+\textit{then} [describe the expected, measurable outcome],\\[4pt]
+\textit{because} [state the underlying theory, model, or reasoning].
+\end{metabox}
+
+\medskip
+\textbf{Confidence:}\enspace
+\(\square\)\,Low\enspace
+\(\square\)\,Medium\enspace
+\(\square\)\,High
+\qquad
+\textbf{Based on:}\enspace [prior data / domain knowledge / intuition / literature]
+
+\bigskip
+
+% --- 3. Test / Change Description ----------------------------
+\subsection*{3.\enspace Test / Change Description}
+% Describe EXACTLY what was changed or tested.
+% Precise enough that a third party could replicate from this text alone.
+
+\textbf{Type:}\enspace
+\(\square\)\,Experiment\enspace
+\(\square\)\,Debug action\enspace
+\(\square\)\,Configuration change\enspace
+\(\square\)\,Code change\enspace
+\(\square\)\,Other
+
+\medskip
+\textbf{Description:}\\
+[Plain-language description. What was the starting state? What was changed?
+What is the ending state?]
+
+\medskip
+\textbf{Exact change (diff / config delta / command):}
+\begin{verbatim}
+% Paste a code diff, configuration snippet, or shell command here.
+% Example:
+- Ki = 0.05
++ Ki = 0.00     % integral term disabled to isolate windup hypothesis
+\end{verbatim}
+
+\bigskip
+
+% --- 4. Variables --------------------------------------------
+\subsection*{4.\enspace Variables}
+% Independent: what YOU deliberately change (the factors).
+% Dependent:   what you MEASURE in response (the responses).
+% Controlled:  what you HOLD CONSTANT to prevent confounding.
+% For formal DOE: independent variables are your factors;
+% dependent variables are your responses.
+
+\begin{tabularx}{\linewidth}{@{} L{3cm} X X @{}}
+    \toprule
+    \textbf{Category}  & \textbf{Variable Name}             & \textbf{Value / Range / Unit}    \\
+    \midrule
+    Independent        & [e.g., Integral gain \(K_i\)]      & [0.00, 0.01, 0.05]              \\
+    Independent        & [e.g., Move distance]              & [30\textdegree, 45\textdegree, 90\textdegree] \\
+    \midrule
+    Dependent          & [e.g., Overshoot (\%)]             & [measured, post-move]           \\
+    Dependent          & [e.g., Settling time (ms)]         & [measured, post-move]           \\
+    \midrule
+    Controlled         & [e.g., Proportional gain \(K_p\)]  & [2.0, fixed]                    \\
+    Controlled         & [e.g., Derivative gain \(K_d\)]    & [0.1, fixed]                    \\
+    Controlled         & [e.g., Supply voltage]             & [24.0\,V \(\pm\)0.1\,V]         \\
+    Controlled         & [e.g., Ambient temperature]        & [22\,\textdegree C \(\pm\)1\,\textdegree C] \\
+    \bottomrule
+\end{tabularx}
+
+\bigskip
+
+% --- 5. Test Procedure ---------------------------------------
+\subsection*{5.\enspace Test Procedure}
+% Write a numbered, reproducible procedure.
+% A reader unfamiliar with the system must be able to replicate
+% this test exactly from these steps alone.
+
+\textbf{Pre-condition:}\\
+[Describe the required system state before Step 1 begins, e.g.,
+``System powered off; firmware build \texttt{v2.3.1-Ki0} flashed to device.'']
+
+\begin{enumerate}[leftmargin=2em, label=\arabic*., itemsep=3pt]
+    \item [e.g., Power on the test rig; confirm 24.0\,V at the controller input terminal.]
+    \item [e.g., Upload parameter file \texttt{params\_Ki0.yaml} via the CAN interface.]
+    \item [e.g., Execute the homing routine to establish the 0\textdegree{} reference position.]
+    \item [e.g., Command a 45\textdegree{} move at 200\textdegree/s; observe on oscilloscope.]
+    \item [e.g., Record peak position overshoot and settling time from the scope capture.]
+    \item [e.g., Repeat steps 3--5 five times; save each capture as \texttt{TC-001-run-N.csv}.]
+    \item [e.g., Power off; restore the original parameter file before leaving the rig.]
+\end{enumerate}
+
+\textbf{Post-condition / cleanup:}\\
+[Describe any teardown or state restoration required after the test.]
+
+\medskip
+\textbf{Tools \& instruments:}
+\begin{itemize}[leftmargin=1.8em, itemsep=2pt]
+    \item [e.g., Rigol DS1054Z oscilloscope, 100\,MHz probe, 10\(\times\) attenuation]
+    \item [e.g., Custom Python logger: \texttt{scripts/log\_position.py} v1.4]
+    \item [e.g., CAN analyser: Kvaser Leaf Light v2]
+\end{itemize}
+
+\bigskip
+
+% --- 6. Results ----------------------------------------------
+\subsection*{6.\enspace Results}
+% Record RAW DATA only in this section.
+% Do NOT interpret or explain here --- that belongs in Section 7.
+% Note every anomaly and include units on all measurements.
+
+\subsubsection*{6a.\ Quantitative Data}
+\begin{tabularx}{\linewidth}{@{} C{1.3cm} C{1.8cm} C{3cm} C{3cm} X @{}}
+    \toprule
+    \textbf{Run} & \textbf{\(K_i\)} & \textbf{Overshoot (\%)} & \textbf{Settle (ms)} & \textbf{Notes} \\
+    \midrule
+    1 & 0.00 & & & \\
+    2 & 0.00 & & & \\
+    3 & 0.00 & & & \\
+    4 & 0.00 & & & \\
+    5 & 0.00 & & & \\
+    \midrule
+    \multicolumn{2}{l}{\textit{Mean}}    & & & \\
+    \multicolumn{2}{l}{\textit{Std Dev}} & & & \\
+    \multicolumn{2}{l}{\textit{Min / Max}} & & & \\
+    \bottomrule
+\end{tabularx}
+
+\medskip
+\subsubsection*{6b.\ Qualitative Observations}
+% Objective observations only. Use \fact{} to label each one.
+% Do not infer or interpret here --- save that for Section 7.
+\begin{itemize}[leftmargin=1.8em, itemsep=4pt]
+    \item \fact{[e.g., Overshoot occurred on all 5 runs even with \(K_i = 0\).]}
+    \item \fact{[e.g., Oscilloscope showed a velocity spike 12\,ms before peak position.]}
+    \item \fact{[e.g., No fault codes or error messages appeared in the CAN log.]}
+\end{itemize}
+
+\medskip
+\subsubsection*{6c.\ Attachments \& References}
+% List every file, plot, log, or screenshot associated with this test.
+% Store files under \texttt{attachments/TC-001/}.
+% To embed a figure, uncomment the \includegraphics line below.
+\begin{itemize}[leftmargin=1.8em, itemsep=2pt]
+    \item \texttt{attachments/TC-001/scope\_run1.png} --- Oscilloscope capture, Run 1
+    \item \texttt{attachments/TC-001/data\_runs1-5.csv} --- Raw position vs.\ time data
+    % \item[] \includegraphics[width=0.85\linewidth]{attachments/TC-001/scope_run1.png}
+\end{itemize}
+
+\bigskip
+
+% --- 7. Analysis ---------------------------------------------
+\subsection*{7.\enspace Analysis}
+% Interpret the results here. Use \interp{} to label each interpretation.
+% Reference specific data from Section 6 to support each claim.
+% Key question: does the data SUPPORT or REFUTE the hypothesis?
+
+\interp{[e.g., ``The persistence of overshoot with \(K_i = 0\) refutes the integral
+windup hypothesis. The 12\,ms velocity spike before peak position (Section 6b, run 1)
+suggests the cause is upstream of the integrator, likely in the feedforward path.'']}
+
+\medskip
+\interp{[e.g., ``The settling time variance across 5 runs (\(\sigma = \pm\)8\,ms) is
+too large to draw conclusions about secondary effects; more runs are needed.'']}
+
+\medskip
+\textbf{Hypothesis evaluation:}\\
+\(\square\)\,Supported\enspace
+\(\square\)\,Refuted\enspace
+\(\square\)\,Inconclusive\enspace
+\(\square\)\,Partially supported
+
+\medskip
+\textbf{Reasoning:}\\
+[Explain specifically which data points led to this evaluation.
+If inconclusive, state exactly what additional data would resolve it.]
+
+\medskip
+\textbf{Confounders \& caveats:}
+\begin{itemize}[leftmargin=1.8em, itemsep=2pt]
+    \item [e.g., Only 5 runs; sample size may not characterise variance reliably.]
+    \item [e.g., Test rig inertia differs from production unit by \(\approx\)8\%.]
+\end{itemize}
+
+\bigskip
+
+% --- 8. Conclusion -------------------------------------------
+\subsection*{8.\enspace Conclusion}
+% Summarise what was LEARNED from this test case.
+% Be definitive where data allows; be explicit about uncertainty.
+% No new information should appear here --- only synthesis of Sections 6--7.
+
+\textbf{Finding:}\\
+[e.g., ``Disabling \(K_i\) does not eliminate the overshoot, ruling out integral
+windup as the primary cause. The velocity spike pattern implicates the velocity
+feedforward gain as the next candidate for investigation.'']
+
+\medskip
+\textbf{Confidence in finding:}\enspace
+\(\square\)\,Low\enspace
+\(\square\)\,Medium\enspace
+\(\square\)\,High
+
+\medskip
+\textbf{Impact on system understanding:}\\
+[How does this finding update the mental model of the system?
+Which assumption was confirmed, refuted, or introduced?]
+
+\bigskip
+
+% --- 9. Next Actions -----------------------------------------
+\subsection*{9.\enspace Next Actions}
+% Each action must be concrete and assigned.
+% If an action leads to a new test case, note the TC number here.
+
+\begin{tabularx}{\linewidth}{@{} C{0.5cm} X L{2.8cm} L{2.8cm} @{}}
+    \toprule
+    \textbf{\#} & \textbf{Action} & \textbf{Owner} & \textbf{Due / Status} \\
+    \midrule
+    1 & [e.g., Design TC-002 to sweep \(K_{ff}\) and isolate feedforward hypothesis] & [Name] & [YYYY-MM-DD] \\
+    2 & [e.g., Update global problem statement with revised hypothesis]               & [Name] & [YYYY-MM-DD] \\
+    3 & [e.g., Notify team: integral windup ruled out]                               & [Name] & [YYYY-MM-DD] \\
+    \bottomrule
+\end{tabularx}
+
+\bigskip
+
+% --- 10. Documentation Completeness Checklist ----------------
+\subsection*{10.\enspace Documentation Completeness Checklist}
+% Review every item before changing Status to ``Complete''.
+% Replace \cbox with \cboxdone when satisfied.
+\begin{itemize}[leftmargin=1.8em, label={}, itemsep=2pt]
+    \item \cbox Problem clearly stated and traceable to Section 3 (global problem)
+    \item \cbox Hypothesis written \emph{before} collecting data
+    \item \cbox Independent, dependent, and controlled variables all listed
+    \item \cbox Procedure detailed enough to be reproduced by a third party
+    \item \cbox Raw data recorded without interpretation in Section 6
+    \item \cbox \texttt{\textbackslash fact} and \texttt{\textbackslash interp} commands used to distinguish
+                 objective data from interpretation
+    \item \cbox Hypothesis explicitly evaluated (supported / refuted / inconclusive)
+    \item \cbox Confounders and caveats stated
+    \item \cbox Conclusion does not introduce new information
+    \item \cbox All next actions have owners and due dates
+    \item \cbox Attachments filed and referenced in Section 6c
+    \item \cbox Revision history (Section 1) updated
+\end{itemize}
+
+% ============================================================
+\end{testcase}
+% ============================================================
+
+\vspace{0.8em}
+
+% ============================================================
+%  ADDITIONAL TEST CASE TEMPLATE
+%  Copy from \begin{testcase} to \end{testcase} below and paste
+%  after the block above to add further test cases.
+%  The TC counter increments automatically.
+% ============================================================
+
+% ============================================================
+\begin{testcase}
+% ============================================================
+
+\subsection*{Identification}
+\begin{tabularx}{\linewidth}{@{} L{3cm} X L{3cm} X @{}}
+    \textbf{Test ID:}  & \texttt{TC-002}    & \textbf{Date:}      & \today  \\
+    \textbf{Author:}   & [Name]             & \textbf{Status:}    & Draft   \\
+    \textbf{Priority:} & \(\square\)\,High\enspace\(\square\)\,Med\enspace\(\square\)\,Low
+                       & \textbf{Linked to:} & TC-001             \\
+\end{tabularx}
+
+\bigskip
+\subsection*{1.\enspace Problem / Issue Being Addressed}
+[Describe the sub-problem. Reference TC-001 if this is a follow-up.]
+
+\bigskip
+\subsection*{2.\enspace Hypothesis}
+\begin{metabox}
+\textit{If} [action],\\[4pt]
+\textit{then} [expected measurable outcome],\\[4pt]
+\textit{because} [reasoning].
+\end{metabox}
+\medskip
+\textbf{Confidence:}\enspace
+\(\square\)\,Low\enspace\(\square\)\,Medium\enspace\(\square\)\,High
+\qquad\textbf{Based on:} TC-001 finding
+
+\bigskip
+\subsection*{3.\enspace Test / Change Description}
+\textbf{Type:}\enspace
+\(\square\)\,Experiment\enspace
+\(\square\)\,Debug action\enspace
+\(\square\)\,Configuration change\enspace
+\(\square\)\,Code change
+
+\medskip
+[Description of change or test]
+
+\begin{verbatim}
+% diff or configuration delta
+\end{verbatim}
+
+\bigskip
+\subsection*{4.\enspace Variables}
+\begin{tabularx}{\linewidth}{@{} L{3cm} X X @{}}
+    \toprule
+    \textbf{Category} & \textbf{Variable} & \textbf{Value / Range / Unit} \\
+    \midrule
+    Independent & & \\
+    Dependent   & & \\
+    Controlled  & & \\
+    \bottomrule
+\end{tabularx}
+
+\bigskip
+\subsection*{5.\enspace Test Procedure}
+\textbf{Pre-condition:} [State]
+\begin{enumerate}[leftmargin=2em, label=\arabic*., itemsep=3pt]
+    \item [Step 1]
+    \item [Step 2]
+    \item [Step 3]
+\end{enumerate}
+\textbf{Post-condition:} [State]
+
+\medskip
+\textbf{Tools \& instruments:}
+\begin{itemize}[leftmargin=1.8em, itemsep=2pt]
+    \item [Tool 1]
+\end{itemize}
+
+\bigskip
+\subsection*{6.\enspace Results}
+
+\subsubsection*{6a.\ Quantitative Data}
+\begin{tabularx}{\linewidth}{@{} C{1.3cm} X X X @{}}
+    \toprule
+    \textbf{Run} & \textbf{[Var 1]} & \textbf{[Response 1]} & \textbf{Notes} \\
+    \midrule
+    1 & & & \\
+    2 & & & \\
+    3 & & & \\
+    \bottomrule
+\end{tabularx}
+
+\medskip
+\subsubsection*{6b.\ Qualitative Observations}
+\begin{itemize}[leftmargin=1.8em, itemsep=4pt]
+    \item \fact{[Observation 1]}
+    \item \fact{[Observation 2]}
+\end{itemize}
+
+\medskip
+\subsubsection*{6c.\ Attachments \& References}
+\begin{itemize}[leftmargin=1.8em, itemsep=2pt]
+    \item \texttt{attachments/TC-002/} --- [Description]
+\end{itemize}
+
+\bigskip
+\subsection*{7.\enspace Analysis}
+\interp{[Interpretation 1, referencing specific data from Section 6]}
+
+\medskip
+\interp{[Interpretation 2]}
+
+\medskip
+\textbf{Hypothesis evaluation:}\\
+\(\square\)\,Supported\enspace
+\(\square\)\,Refuted\enspace
+\(\square\)\,Inconclusive\enspace
+\(\square\)\,Partially supported
+
+\medskip
+\textbf{Reasoning:} [Reasoning]
+
+\medskip
+\textbf{Confounders \& caveats:}
+\begin{itemize}[leftmargin=1.8em, itemsep=2pt]
+    \item [Caveat 1]
+\end{itemize}
+
+\bigskip
+\subsection*{8.\enspace Conclusion}
+\textbf{Finding:} [Finding]
+
+\medskip
+\textbf{Confidence:}\enspace
+\(\square\)\,Low\enspace\(\square\)\,Medium\enspace\(\square\)\,High
+
+\medskip
+\textbf{Impact on system understanding:} [Impact]
+
+\bigskip
+\subsection*{9.\enspace Next Actions}
+\begin{tabularx}{\linewidth}{@{} C{0.5cm} X L{2.8cm} L{2.8cm} @{}}
+    \toprule
+    \textbf{\#} & \textbf{Action} & \textbf{Owner} & \textbf{Due / Status} \\
+    \midrule
+    1 & [Action] & [Name] & [Date] \\
+    \bottomrule
+\end{tabularx}
+
+\bigskip
+\subsection*{10.\enspace Documentation Completeness Checklist}
+\begin{itemize}[leftmargin=1.8em, label={}, itemsep=2pt]
+    \item \cbox Problem clearly stated and traceable to Section 3
+    \item \cbox Hypothesis written \emph{before} collecting data
+    \item \cbox All variables listed
+    \item \cbox Procedure reproducible by a third party
+    \item \cbox Raw data recorded without interpretation
+    \item \cbox Facts and interpretations clearly distinguished
+    \item \cbox Hypothesis explicitly evaluated
+    \item \cbox Confounders noted
+    \item \cbox Conclusion is specific and introduces no new information
+    \item \cbox Next actions have owners and due dates
+    \item \cbox Attachments filed and referenced
+    \item \cbox Revision history updated
+\end{itemize}
+
+% ============================================================
+\end{testcase}
+% ============================================================
+
+\vspace{0.8em}
+
+% ============================================================
+\section{Summary of Findings}
+% ============================================================
+% Complete this section after all test cases are finished.
+% Provides an executive view without reading every test case.
+
+\begin{tabularx}{\linewidth}{@{} C{1.8cm} C{2.8cm} X C{2.2cm} @{}}
+    \toprule
+    \textbf{Test ID} & \textbf{Status} & \textbf{Finding (one sentence)} & \textbf{Confidence} \\
+    \midrule
+    TC-001 & Complete     & [e.g., Integral windup is not the cause of overshoot] & High \\
+    TC-002 & In Progress  & [Finding]                                             & ---  \\
+    \bottomrule
+\end{tabularx}
+
+\bigskip
+\textbf{Open questions:}
+\begin{itemize}[leftmargin=1.8em, itemsep=2pt]
+    \item [Open question 1: unresolved after all completed test cases]
+    \item [Open question 2]
+\end{itemize}
+
+\bigskip
+\textbf{Overall conclusion:}\\
+[2--3 sentences summarising the investigation outcome and final recommendation.
+State what was found, how confident you are, and what should be done next.]
+
+\vspace{0.8em}
+
+% ============================================================
+\section{System Change Log}
+% ============================================================
+% Records every change made to the system under test, across all
+% test cases. This is an audit trail of system state changes,
+% distinct from the document revision history in Section 1.
+
+\begin{tabularx}{\linewidth}{@{} C{2.2cm} C{2.8cm} C{1.8cm} L{2.8cm} X @{}}
+    \toprule
+    \textbf{Change ID} & \textbf{Date} & \textbf{TC Ref.} & \textbf{Author} & \textbf{Description of Change} \\
+    \midrule
+    CHG-001 & \today & TC-001 & [Name] & [e.g., Set \(K_i = 0\) in \texttt{params.yaml} for isolation test] \\
+    CHG-002 & ---    & TC-002 & [Name] & [Description] \\
+    % Add a row for every change to hardware, firmware, config, or test scripts.
+    \bottomrule
+\end{tabularx}
+
+\vspace{0.8em}
+
+% ============================================================
+\section{References}
+% ============================================================
+\begin{enumerate}[leftmargin=2.5em, label={[\arabic*]}, itemsep=3pt]
+    \item [\r{A}str\"{o}m, K.J.\ \& H\"{a}gglund, T., \textit{PID Controllers: Theory,
+          Design, and Tuning}, 2nd ed., ISA, 1995.]
+    \item [Internal specification: \textit{Motor Controller Design Spec}, Rev B,
+          [Your Organisation], [Year].]
+    \item [Relevant standard or datasheet, e.g., IEC 61508 Functional Safety.]
+\end{enumerate}
+
+\end{document}

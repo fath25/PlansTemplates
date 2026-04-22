@@ -1,0 +1,212 @@
+\documentclass[a4paper,11pt]{article}
+
+% =========================
+% Packages (standard only)
+% =========================
+\usepackage[margin=1in]{geometry}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{enumitem}
+
+% =========================
+% Custom Commands
+% =========================
+\newcommand{\Project}[1]{\textbf{Project:} #1}
+\newcommand{\Author}[1]{\textbf{Author:} #1}
+\newcommand{\DateEntry}[1]{\textbf{Date:} #1}
+\newcommand{\Version}[1]{\textbf{Version:} #1}
+\newcommand{\TestID}[1]{\textbf{Test ID:} #1}
+
+% FACT vs INTERPRETATION markers
+\newcommand{\FACT}{\textbf{FACT:}}
+\newcommand{\INTERPRET}{\textbf{INTERPRETATION:}}
+
+% =========================
+% Test Case Environment
+% =========================
+\newenvironment{testcase}[1]
+{
+    \section*{Test Case: #1}
+    \hrule
+    \vspace{0.5em}
+}
+{
+    \vspace{1em}
+    \hrule
+    \vspace{1em}
+}
+
+% =========================
+% Document Start
+% =========================
+\begin{document}
+
+\title{Engineering Experiment \& Debug Log}
+\author{}
+\date{}
+\maketitle
+
+% =========================
+% Document Metadata
+% =========================
+\section*{Document Metadata}
+% Fill in general document information here
+\Project{<Project Name>}
+\Author{<Your Name>}
+\DateEntry{<YYYY-MM-DD>}
+\Version{<Document Version>}
+
+\vspace{1em}
+
+% =========================
+% Revision History
+% =========================
+\section*{Revision History}
+% Track document-level changes here
+\begin{longtable}{p{2cm} p{2cm} p{3cm} p{6cm}}
+\toprule
+Version & Date & Author & Description \\
+\midrule
+0.1 & YYYY-MM-DD & Name & Initial draft \\
+\bottomrule
+\end{longtable}
+
+% =========================
+% Checklist
+% =========================
+\section*{Documentation Checklist}
+% Ensure completeness before finalizing
+\begin{itemize}[noitemsep]
+    \item[$\square$] Problem clearly defined
+    \item[$\square$] Hypothesis stated
+    \item[$\square$] Variables identified
+    \item[$\square$] Procedure reproducible
+    \item[$\square$] Raw results recorded
+    \item[$\square$] Observations separated from interpretation
+    \item[$\square$] Conclusion justified
+    \item[$\square$] Next steps defined
+\end{itemize}
+
+% =========================
+% TEST CASE TEMPLATE
+% =========================
+% Duplicate this block for each experiment/test
+\begin{testcase}{<Test ID / Name>}
+
+% ---- Metadata ----
+\TestID{<Unique ID>}
+\DateEntry{<YYYY-MM-DD>}
+\Author{<Name>}
+\Version{<System Version / Build>}
+
+% ---- Problem ----
+\subsection*{Problem Description}
+% Describe the issue being addressed
+% Be precise and factual
+<Describe the problem>
+
+% ---- Hypothesis ----
+\subsection*{Hypothesis}
+% Why do you think this change/test will work?
+<Expected explanation>
+
+% ---- Variables ----
+\subsection*{Variables}
+\begin{tabular}{p{4cm} p{9cm}}
+\toprule
+Type & Description \\
+\midrule
+Independent & <What you change> \\
+Dependent & <What you measure> \\
+Controlled & <What remains constant> \\
+\bottomrule
+\end{tabular}
+
+% ---- Test / Change ----
+\subsection*{Test / Change Description}
+% EXACT change performed
+<Describe exact modification or test>
+
+% ---- Procedure ----
+\subsection*{Test Procedure}
+% Step-by-step instructions for reproducibility
+\begin{enumerate}
+    \item Step 1
+    \item Step 2
+    \item Step 3
+\end{enumerate}
+
+% ---- Results ----
+\subsection*{Results (RAW DATA)}
+% FACTS ONLY — no interpretation
+\FACT
+
+\begin{tabular}{p{4cm} p{4cm} p{4cm}}
+\toprule
+Parameter & Value & Notes \\
+\midrule
+<Param> & <Value> & <Notes> \\
+\bottomrule
+\end{tabular}
+
+\vspace{0.5em}
+
+Additional notes:
+\begin{itemize}
+    \item <Measured observation>
+\end{itemize}
+
+% ---- Observations ----
+\subsection*{Observations (OBJECTIVE)}
+% Only what was seen/measured — no reasoning
+\FACT
+
+\begin{itemize}
+    \item <Observation>
+\end{itemize}
+
+% ---- Analysis ----
+\subsection*{Analysis (INTERPRETATION)}
+% Your reasoning and interpretation
+\INTERPRET
+
+\begin{itemize}
+    \item <Explanation of results>
+\end{itemize}
+
+% ---- Conclusion ----
+\subsection*{Conclusion}
+% Did hypothesis hold?
+<Conclusion>
+
+% ---- Next Actions ----
+\subsection*{Next Actions}
+\begin{itemize}
+    \item <Next step>
+\end{itemize}
+
+% ---- Local Change Log ----
+\subsection*{Change Log (Test-Level)}
+\begin{tabular}{p{2cm} p{3cm} p{8cm}}
+\toprule
+Version & Date & Change Description \\
+\midrule
+<ver> & <date> & <change> \\
+\bottomrule
+\end{tabular}
+
+% ---- Attachments ----
+\subsection*{Attachments / References}
+% Add plots, logs, screenshots, file references
+\begin{itemize}
+    \item <File / Link>
+\end{itemize}
+
+\end{testcase}
+
+% =========================
+% END DOCUMENT
+% =========================
+\end{document}
